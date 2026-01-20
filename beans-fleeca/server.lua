@@ -61,6 +61,10 @@ end
 
 
 RegisterNetEvent("beans-fleeca:server:disableSecurity", function(bank)
+    if not Config.Banks[bank] or not Config.Banks[bank].camera then
+        print("⚠️ Invalid bank configuration:", bank)
+        return
+    end
     Config.Banks[bank].camera.hacked = true
     TriggerClientEvent("beans-fleeca:client:securityDisabled", -1, bank)
 end)
@@ -136,10 +140,15 @@ end
 RegisterNetEvent('beans-fleeca:server:lootSecurityBox', function(bankId)
     local src = source
     local bank = Config.Banks[bankId]
-    if not bank or not bank.SecurityBox then return end
+    if not bank or not bank.SecurityBox or not bank.SecurityBox.lootTable then
+        print("⚠️ Invalid SecurityBox configuration for bank:", bankId)
+        return
+    end
 
-    for _, entry in ipairs(bank.SecurityBox.lootTable or {}) do
-        exports.ox_inventory:AddItem(src, entry.item, 1)
+    for _, entry in ipairs(bank.SecurityBox.lootTable) do
+        if entry.item then
+            exports.ox_inventory:AddItem(src, entry.item, 1)
+        end
     end
 end)
 

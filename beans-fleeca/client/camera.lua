@@ -37,6 +37,10 @@ end
 local function HackCameras(bankId)
     local bank = Config.Banks[bankId]
     if not bank or not bank.camera then return end
+    if not bank.camera.securitysystem or not bank.camera.rotation or not bank.camera.officePanel then
+        print("⚠️ Incomplete camera configuration for bank:", bankId)
+        return
+    end
     currentBankId = bankId
 
     -- Get security computer prop

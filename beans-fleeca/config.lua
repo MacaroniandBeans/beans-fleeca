@@ -109,46 +109,48 @@ camera = {
     
 },
 
+-- Uncomment and configure additional banks below:
+--[[
 ['legion square'] = {
     powerbox = {
-        coords = vector3(319.80960083008, -315.75164794922, 50.831214141846), --box to start it
+        coords = vector3(319.80960083008, -315.75164794922, 50.831214141846),
         radius = 2.0,
         busy = false,
         minigame = "ps-ui:var"
     },
---[[ camera = { --ignore these
-    hacked = false,
-    coords = vector4(316.02, -282.437, 55.5, 67.646), -- fallback cam coords (optional)
-    rotation = { -15.0, 67.646 }, -- pitch, heading
-    securitysystem = vector3(316.212, -282.713, 56.498), -- ✅ actual prop position
-    officePanel = vector3(310.47, -278.82, 54.61), -- keep this if you aim elsewhere
-    vaultTerminal = vector3(311.188, -284.345, 54.165),
-    minigame = "ps-ui:var"
-}, ]]
---[[     doorids = {
-        officedoor = "hawick fleeca office",
-        vault = "bank fleeca above pillbox vault",
-    }, ]]
+    camera = {
+        hacked = false,
+        coords = vector4(316.02, -282.437, 55.5, 67.646),
+        rotation = { -15.0, 67.646 },
+        securitysystem = vector3(316.212, -282.713, 56.498),
+        officePanel = vector3(310.47, -278.82, 54.61),
+        vaultTerminal = vector3(311.188, -284.345, 54.165),
+        minigame = "ps-ui:var"
+    },
+    doorids = {
+        officedoor = "legion fleeca office",
+        vault = "legion fleeca vault",
+    },
     vaultdoor = {
-        coords = vector3(),
+        coords = vector3(0.0, 0.0, 0.0), -- TODO: Configure coordinates
         heading = {
             closed = 250.0,
             open = 160.0
         }
     },
-    bankManager = { --ped that spawns. use /vector4 and make sure youre exactly in the position
-        coords = vector4(),
+    bankManager = {
+        coords = vector4(0.0, 0.0, 0.0, 0.0), -- TODO: Configure coordinates
         radius = 40.0,
         model = `cs_bankman`
     },
-    hackpcs = { --pc needing hacked
+    hackpcs = {
         minigame = "ps-ui:var",
-        PC1 = vector3(),
-        PC2 = vector3(),
-        PC3 = vector3()
+        PC1 = vector3(0.0, 0.0, 0.0), -- TODO: Configure coordinates
+        PC2 = vector3(0.0, 0.0, 0.0), -- TODO: Configure coordinates
+        PC3 = vector3(0.0, 0.0, 0.0)  -- TODO: Configure coordinates
     },
-    SecurityBox = { --inside gate
-        coords = vector4(312.765, -287.792, 54.165, 341.675),
+    SecurityBox = {
+        coords = vector4(0.0, 0.0, 0.0, 0.0), -- TODO: Configure coordinates
         pedModel = `s_m_m_security_01`,
         spawnChance = 100,
         radius = 40.0,
@@ -157,17 +159,17 @@ camera = {
             { item = "partc", chance = 30 }
         }
     },
-    hackScene = { --scene for hacking facing the vault box. get close to it to interact then do /vector4 and paste those coords
-        coords = vec3(),
+    hackScene = {
+        coords = vec3(0.0, 0.0, 0.0), -- TODO: Configure coordinates
         heading = 152.499,
     },
-    vaultLoot = {--vault drill spots
+    vaultLoot = {
         spots = {
-            vector3(),
-            vector3(),
-            vector3(),
-            vector3(),
-            vector3(),
+            vector3(0.0, 0.0, 0.0), -- TODO: Configure coordinates
+            vector3(0.0, 0.0, 0.0),
+            vector3(0.0, 0.0, 0.0),
+            vector3(0.0, 0.0, 0.0),
+            vector3(0.0, 0.0, 0.0),
         },
         lootTable = {
             { item = "goldbar", chance = 50 },
@@ -176,20 +178,22 @@ camera = {
         },
         minigame = "ps-ui:var"
     },
-    gateHackScene = { --gate same as vault but with gate
-    coords = vector3(),
-    heading = 156.357
+    gateHackScene = {
+        coords = vector3(0.0, 0.0, 0.0), -- TODO: Configure coordinates
+        heading = 156.357
     },
-    
 },
 
-    ['paleto'] = {
-        powerbox = {
-            coords = vec3(-105.23, 6472.85, 31.63),
-            radius = 2.0,
-            busy = false
-        }
+['paleto'] = {
+    powerbox = {
+        coords = vec3(-105.23, 6472.85, 31.63),
+        radius = 2.0,
+        busy = false,
+        minigame = "ps-ui:var"
     },
+    -- TODO: Add complete bank configuration
+},
+]]
 }
 
 

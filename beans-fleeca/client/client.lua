@@ -5,6 +5,13 @@ local usedLootSpots = {}
 local spawnedPeds = {}
 
 local function PlayGateHackScene(bankId, ped, _, _, callback)
+    local bank = Config.Banks[bankId]
+    if not bank or not bank.gateHackScene or not bank.gateHackScene.coords then
+        print("⚠️ Incomplete gateHackScene configuration for bank:", bankId)
+        if callback then callback(false) end
+        return
+    end
+
     local animDict = "anim@heists@ornate_bank@hack"
     local anims = {
         enter = "hack_enter",
@@ -35,8 +42,8 @@ local function PlayGateHackScene(bankId, ped, _, _, callback)
     lib.requestModel(anims.laptop.model)
     lib.requestModel(anims.card.model)
 
-    local sceneCoords = Config.Banks[bankId].gateScene.coords
-    local sceneHeading = Config.Banks[bankId].gateScene.heading
+    local sceneCoords = bank.gateHackScene.coords
+    local sceneHeading = bank.gateHackScene.heading
     local origin = vec3(sceneCoords.x, sceneCoords.y, sceneCoords.z + 0.35)
 
     FreezeEntityPosition(ped, true)
@@ -126,7 +133,10 @@ end
 
 local function SpawnGateHackTarget(bankId)
     local bank = Config.Banks[bankId]
-    if not bank or not bank.gateHackScene then return end
+    if not bank or not bank.gateHackScene or not bank.gateHackScene.coords then
+        print("⚠️ Incomplete gateHackScene configuration for bank:", bankId)
+        return
+    end
 
     exports.ox_target:addSphereZone({
         name = 'gateHack_' .. bankId,
@@ -201,7 +211,11 @@ exports.tk_dispatch:addCall({
 
     local ped = PlayerPedId()
     local bank = Config.Banks[bankId]
-    if not bank or bank.powerbox.busy then return end
+    if not bank or not bank.powerbox or not bank.powerbox.coords then
+        print("⚠️ Invalid bank or powerbox configuration:", bankId)
+        return
+    end
+    if bank.powerbox.busy then return end
 
     bank.powerbox.busy = true
 
@@ -245,16 +259,13 @@ end
 
     else
         TriggerEvent('ox_lib:notify', { type = 'error', description = 'Hack failed!' })
-        TriggerEvent('beans-xpbridge:client:removeXP', Config.HackingXP.minigame.skill, Config.HackingXP.minigame.failAmount)
-if Config.HackStrikes and Config.HackStrikes.enabled and bankId then
-TriggerServerEvent('beans-fleeca:addHeistStrike', bankId) -- or `time` if trucks
+        if Config.HackingXP.enabled then
+            TriggerEvent('beans-xpbridge:client:removeXP', Config.HackingXP.minigame.skill, Config.HackingXP.minigame.failAmount)
+        end
 
-    print(('[FLEECA] Strike added → %d (bank: %s)'):format(HeistStrikes[bankId], bankId))
-end
-
-print(('[FLEECA] Strike added → %d (bank: %s)'):format(HeistStrikes[bankId], bankId))
-
-
+        if Config.HackStrikes and Config.HackStrikes.enabled and bankId then
+            TriggerServerEvent('beans-fleeca:addHeistStrike', bankId)
+        end
     end
     TriggerServerEvent("beans-fleeca:server:resetDoors", bankId)
 end
@@ -315,14 +326,19 @@ RegisterNetEvent('beans-fleeca:client:trySpawnSecurityBoxPed', function(bankId)
         return
     end
 
+    local bank = Config.Banks[bankId]
+    if not bank or not bank.SecurityBox or not bank.SecurityBox.coords or not bank.SecurityBox.pedModel then
+        print("⚠️ Incomplete SecurityBox configuration for bank:", bankId)
+        return
+    end
+
     local strikes = lib.callback.await('beans-xpbridge:getStrikes', false) or 0
     if strikes >= (Config.HackStrikes.maxStrikes or 3) then
         print('[FLEECA] Max strikes reached, not spawning SecurityBox ped.')
         return
     end
 
-    local box = Config.Banks[bankId].SecurityBox
-    if not box then return end
+    local box = bank.SecurityBox
 
     lib.requestModel(box.pedModel, 1000)
 
@@ -354,6 +370,12 @@ end)
 
 
 local function DrillVaultSpot(bankId, spotIndex, coords)
+    local bank = Config.Banks[bankId]
+    if not bank or not bank.vaultLoot or not bank.vaultLoot.lootTable then
+        print("⚠️ Invalid vaultLoot configuration for bank:", bankId)
+        return
+    end
+
     local ped = PlayerPedId()
 
     -- Load resources
@@ -447,7 +469,10 @@ end
 
 local function SpawnVaultLootTargets(bankId)
     local bank = Config.Banks[bankId]
-    if not bank or not bank.vaultLoot then return end
+    if not bank or not bank.vaultLoot or not bank.vaultLoot.spots then
+        print("⚠️ Incomplete vaultLoot configuration for bank:", bankId)
+        return
+    end
 
     usedLootSpots[bankId] = usedLootSpots[bankId] or {}
 
@@ -477,9 +502,14 @@ local function SpawnVaultLootTargets(bankId)
 end
 
 local function OpenVaultDoor(doorCoords, headingStart, headingEnd, duration)
+    if not doorCoords or not headingStart or not headingEnd or not duration then
+        print("⚠️ Invalid vault door parameters")
+        return
+    end
+
     local door = GetClosestObjectOfType(doorCoords.x, doorCoords.y, doorCoords.z, 5.0, `v_ilev_gb_vauldr`, false, false, false)
     if door == 0 then
-        print("Vault door not found.")
+        print("⚠️ Vault door not found.")
         return
     end
 
@@ -512,63 +542,16 @@ local function OpenVaultDoor(doorCoords, headingStart, headingEnd, duration)
     end)
 end
 
-local function StartGateHack(bankId)
-    local ped = PlayerPedId()
-    local bank = Config.Banks[bankId]
-    if not bank or not bank.gateHackScene then return end
-
-    local sceneCoords = bank.gateHackScene.coords
-    local sceneHeading = bank.gateHackScene.heading
-
-    if #(GetEntityCoords(ped) - sceneCoords) > 3.0 then
-        TriggerEvent('ox_lib:notify', {
-            type = 'error',
-            description = 'Too far from the gate terminal.'
-        })
-        return
-    end
-
-    PlayVaultHackScene(bankId, ped, sceneCoords, sceneHeading, function(success)
-        if success then
-            if bank.doorids and bank.doorids.officedoor then
-                TriggerServerEvent("beans-fleeca:sv:doorlock", bank.doorids.officedoor, false)
-            else
-                print(("[FLEECA] Missing doorids.officedoor for bankId: %s"):format(bankId))
-            end
-
-            TriggerEvent('ox_lib:notify', {
-                type = 'success',
-                description = 'Gate unlocked!'
-            })
-        else
-            TriggerEvent('ox_lib:notify', {
-                type = 'error',
-                description = 'Gate hack failed.'
-            })
-        end
-    end)
-end
-
-local function RegisterGateHackTarget(bankId)
-    local bank = Config.Banks[bankId]
-    if not bank or not bank.gateHackScene then return end
-
-    exports.ox_target:addBoxZone({
-        coords = bank.gateHackScene.coords,
-        size = vec3(1.0, 1.0, 1.0),
-        rotation = 0.0,
-        options = {{
-            label = "Hack Gate Terminal",
-            icon = "fas fa-terminal",
-            onSelect = function()
-                StartGateHack(bankId)
-            end
-        }}
-    })
-end
 
 
 local function PlayVaultHackScene(bankId, ped, _, _, callback)
+    local bank = Config.Banks[bankId]
+    if not bank or not bank.hackScene or not bank.hackScene.coords or not bank.vaultLoot then
+        print("⚠️ Incomplete hackScene or vaultLoot configuration for bank:", bankId)
+        if callback then callback(false) end
+        return
+    end
+
     local animDict = "anim@heists@ornate_bank@hack"
     local anims = {
         enter = "hack_enter",
@@ -662,7 +645,6 @@ local function PlayVaultHackScene(bankId, ped, _, _, callback)
     -- 📈 XP/Strikes
     if Config.HackingXP.enabled then
         if success then
-            SpawnGateHackTarget(bankId)
             TriggerEvent('beans-xpbridge:client:addXP', Config.HackingXP.minigame.skill, Config.HackingXP.minigame.amount)
         else
             TriggerEvent('beans-xpbridge:client:removeXP', Config.HackingXP.minigame.skill, Config.HackingXP.minigame.failAmount)
@@ -682,7 +664,15 @@ end
 local function StartVaultHack(bankId)
     local ped = PlayerPedId()
     local bank = Config.Banks[bankId]
-    if not bank or not bank.hackScene then return end
+    if not bank or not bank.hackScene or not bank.hackScene.coords then
+        print("⚠️ Incomplete hackScene configuration for bank:", bankId)
+        return
+    end
+
+    if not bank.vaultdoor or not bank.vaultdoor.coords or not bank.vaultdoor.heading then
+        print("⚠️ Incomplete vaultdoor configuration for bank:", bankId)
+        return
+    end
 
     local sceneCoords = bank.hackScene.coords
     local sceneHeading = bank.hackScene.heading
@@ -720,13 +710,10 @@ end
             )
 
             print('📦 Spawning loot and security ped...')
-            if Config.HackingXP.enabled then
-                TriggerEvent('beans-xpbridge:client:removeXP', Config.HackingXP.minigame.skill, Config.HackingXP.minigame.failAmount)
-            end
             TriggerServerEvent('beans-xpbridge:server:resetStrikes')
             TriggerServerEvent('beans-fleeca:server:trySpawnSecurityBoxPed', bankId)
             SpawnVaultLootTargets(bankId)
-            RegisterGateHackTarget(bankId)
+            SpawnGateHackTarget(bankId)
         else
             TriggerEvent('ox_lib:notify', {
                 type = 'error',
@@ -741,7 +728,10 @@ end
 
 local function EnableVaultTerminalTarget(bankId)
     local bank = Config.Banks[bankId]
-    if not bank or not bank.camera or not bank.camera.vaultTerminal then return end
+    if not bank or not bank.camera or not bank.camera.vaultTerminal then
+        print("⚠️ Incomplete camera/vaultTerminal configuration for bank:", bankId)
+        return
+    end
     if activeTargets[bankId] and activeTargets[bankId].terminal then return end
 
     activeTargets[bankId] = activeTargets[bankId] or {}
@@ -778,6 +768,12 @@ local function TryEnableVaultTerminal(bankId)
 end
 
 local function AddHackPC(bankId, pcName, coords)
+    local bank = Config.Banks[bankId]
+    if not bank or not bank.camera then
+        print("⚠️ Invalid camera configuration for bank:", bankId)
+        return
+    end
+
     exports.ox_target:addBoxZone({
         coords = coords,
         size = vec3(0.7, 0.7, 1.0),
@@ -845,12 +841,11 @@ local function AddHackPC(bankId, pcName, coords)
                     if Config.HackingXP.enabled then
                         TriggerEvent('beans-xpbridge:client:removeXP', Config.HackingXP.minigame.skill, Config.HackingXP.minigame.failAmount)
                     end
-if Config.HackStrikes and Config.HackStrikes.enabled and bankId then
-TriggerServerEvent('beans-fleeca:addHeistStrike', bankId) -- or `time` if trucks
 
-    print(('[FLEECA] Strike added → %d (bank: %s)'):format(HeistStrikes[bankId], bankId))
-end
-   
+                    if Config.HackStrikes and Config.HackStrikes.enabled and bankId then
+                        TriggerServerEvent('beans-fleeca:addHeistStrike', bankId)
+                    end
+
                     TriggerEvent('ox_lib:notify', {
                         type = 'error',
                         description = 'Hack failed.'
